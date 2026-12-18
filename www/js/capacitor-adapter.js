@@ -42,6 +42,121 @@
   const uuidCache = new Map();
   const origFetch = window.fetch.bind(window);
 
+  // Stateful in-memory /api/window mock with proper long-poll hold.
+  // Prevents dailies.js pollHostWindowEvents(true) from looping every 15ms
+  // and immediately reverting Drop Menu overlayMode / fullscreen back to false.
+  const winState = {
+    miniHud: false,
+    clickThrough: false,
+    hotkeys: false,
+    fullscreen: false,
+    overlayMode: false,
+    seq: 0
+  };
+  let winWaiters = [];
+
+  function snapshotWinState() {
+    return {
+      miniHud: winState.miniHud,
+      clickThrough: winState.clickThrough,
+      hotkeys: winState.hotkeys,
+      fullscreen: winState.fullscreen,
+      overlayMode: winState.overlayMode,
+      seq: winState.seq,
+      events: []
+    };
+  }
+
+  function flushWinWaiters() {
+    if (!winWaiters.length) return;
+    const pending = winWaiters;
+    winWaiters = [];
+    const snap = snapshotWinState();
+    pending.forEach((done) => {
+      try { done(snap); } catch (_) {}
+    });
+  }
+
+  function handleWindowApi(parsed, method, init) {
+    if (method === "POST") {
+      let body = {};
+      try {
+        if (init && typeof init.body === "string" && init.body.trim()) {
+          body = JSON.parse(init.body);
+        } else if (init && init.body && typeof init.body === "object") {
+          body = init.body;
+        }
+      } catch (_) {}
+
+      const action = String(body.action || "").toLowerCase();
+      let changed = false;
+
+      if (action === "overlaymode") {
+        const nextOverlay = Boolean(body.enabled);
+        if (winState.overlayMode !== nextOverlay) {
+          winState.overlayMode = nextOverlay;
+          changed = true;
+        }
+        if (typeof body.open === "boolean") {
+          if (winState.fullscreen !== body.open) {
+            winState.fullscreen = body.open;
+            changed = true;
+          }
+        } else if (!nextOverlay && winState.fullscreen) {
+          winState.fullscreen = false;
+          changed = true;
+        }
+      } else if (action === "fullscreen") {
+        const nextFs = Boolean(body.enabled);
+        if (winState.fullscreen !== nextFs) {
+          winState.fullscreen = nextFs;
+          changed = true;
+        }
+      } else if (action === "minihud") {
+        const nextMini = Boolean(body.enabled);
+        if (winState.miniHud !== nextMini) {
+          winState.miniHud = nextMini;
+          changed = true;
+        }
+      } else if (action === "clickthrough") {
+        const nextCt = Boolean(body.enabled);
+        if (winState.clickThrough !== nextCt) {
+          winState.clickThrough = nextCt;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        winState.seq += 1;
+        flushWinWaiters();
+      }
+      return Promise.resolve(jsonResp(Object.assign({ ok: true }, snapshotWinState())));
+    }
+
+    const wait = parsed.searchParams.get("wait") === "1";
+    const sinceParam = parsed.searchParams.get("since");
+    const since = sinceParam !== null ? parseInt(sinceParam, 10) : -1;
+
+    if (wait && Number.isFinite(since) && since === winState.seq) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = (snap) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(jsonResp(snap));
+        };
+        const timer = setTimeout(() => {
+          winWaiters = winWaiters.filter((fn) => fn !== done);
+          done(snapshotWinState());
+        }, 25000);
+        winWaiters.push(done);
+      });
+    }
+
+    return Promise.resolve(jsonResp(snapshotWinState()));
+  }
+
   // Capture sendBeacon("/api/state", blob) on app background/close so state persists locally
   if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
     const origBeacon = navigator.sendBeacon.bind(navigator);
@@ -280,12 +395,9 @@
     const method = ((init && init.method) || "GET").toUpperCase();
     const forceRefresh = parsed.searchParams.get("refresh") === "1";
 
-    // Desktop-only hooks safely stubbed
+    // Stateful window & mode sync (fixes Drop Menu instant-revert and 15ms poll loop)
     if (p === "/api/window") {
-      return jsonResp({
-        miniHud: false, clickThrough: false, hotkeys: false,
-        fullscreen: false, overlayMode: false, seq: 0, events: []
-      });
+      return handleWindowApi(parsed, method, init);
     }
     if (p === "/api/logwatch") {
       return jsonResp({
@@ -463,15 +575,25 @@
       btn.addEventListener("click", () => {
         const target = btn.getAttribute("data-mob-tab");
         if (target === "dropmenu") {
-          const dmBtn = document.getElementById("toggleDropMenuBtn");
-          if (dmBtn) dmBtn.click();
+          const dm = window.__sbDropMenu;
+          if (dm && typeof dm.isOpen === "function") {
+            if (dm.isOpen()) dm.exitToClassicMode();
+            else dm.enterOverlayMode();
+          } else {
+            const dmBtn = document.getElementById("toggleDropMenuBtn");
+            if (dmBtn) dmBtn.click();
+          }
           return;
         }
         const desktopBtn = document.querySelector(`.main-tab-btn[data-main-tab="${target}"]`);
         if (desktopBtn) desktopBtn.click();
         document.querySelectorAll(".sb-mob-nav-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        window.scrollTo({ top: 0, behavior: "instant" });
+        try {
+          window.scrollTo(0, 0);
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+        } catch (_) {}
       });
     });
 
@@ -535,8 +657,8 @@
           else openModal.classList.remove("open", "show");
           return;
         }
-        const p3Overlay = document.getElementById("p3DropOverlay");
-        if (p3Overlay && (p3Overlay.classList.contains("active") || p3Overlay.classList.contains("open"))) {
+        const p3Overlay = document.getElementById("p3DropMenu");
+        if (p3Overlay && p3Overlay.classList.contains("is-open")) {
           document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           return;
         }
