@@ -1,21 +1,38 @@
 /* SkyBlock Mobile WebAPK — Portrait Aspect-Ratio & Touch UX Layer (v4.10) */
 
-html.sb-mobile-webapk,
-html.sb-mobile-webapk body {
-  max-width: 100vw;
-  overflow-x: hidden;
-  min-height: 100dvh;
+html.sb-mobile-webapk {
+  max-width: 100%;
+  height: auto;
+  overflow-x: clip;
+  overflow-y: visible;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* Reserve space for fixed Android bottom navigation bar */
+html.sb-mobile-webapk body {
+  max-width: 100%;
+  height: auto;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
+  touch-action: pan-y pan-x;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Keep viewport locked only while the fullscreen Drop Menu is actually open */
+html.sb-mobile-webapk body.dropmenu-active {
+  overflow: hidden !important;
+  height: 100dvh !important;
+}
+
+/* Reserve space for fixed Android bottom navigation bar without creating a second vertical scroll box */
 html.sb-mobile-webapk .container {
   width: 100% !important;
   max-width: 680px !important;
   margin: 0 auto !important;
   padding: 8px 10px calc(78px + env(safe-area-inset-bottom, 0px)) !important;
   box-sizing: border-box;
+  overflow-x: clip;
 }
 
 /* Hide Windows-only controls on mobile */
@@ -62,6 +79,7 @@ html.sb-mobile-webapk .header-actions {
   flex-wrap: nowrap;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   gap: 6px;
   padding-bottom: 4px;
   scrollbar-width: none;
@@ -87,6 +105,7 @@ html.sb-mobile-webapk .prof-pet-status-pills {
   flex-wrap: nowrap !important;
   overflow-x: auto !important;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   scroll-snap-type: x proximity;
   gap: 6px;
   padding-bottom: 6px;
@@ -147,6 +166,7 @@ html.sb-mobile-webapk .pg-subtabs > * {
 html.sb-mobile-webapk .st-grid-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   padding: 6px 2px;
 }
 html.sb-mobile-webapk .st-grid {
@@ -174,6 +194,7 @@ html.sb-mobile-webapk #mcLoreTooltip {
   max-width: calc(100vw - 16px) !important;
   max-height: 48dvh !important;
   overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
   z-index: 9999 !important;
   border-radius: 14px !important;
   box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.78) !important;
@@ -181,31 +202,89 @@ html.sb-mobile-webapk #mcLoreTooltip {
   transform: none !important;
 }
 
-/* Portrait Drop Menu adaptation (3D character top, touch menu list below) */
+/* Portrait Drop Menu adaptation (3D character top, touch menu list below, scrollable section host) */
 @media (max-width: 760px) {
+  html.sb-mobile-webapk .p3-dropmenu {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
   html.sb-mobile-webapk .p3-main-stage {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
     flex-direction: column !important;
     align-items: center !important;
-    padding: 8px 12px 28px !important;
+    padding: 8px 12px calc(86px + env(safe-area-inset-bottom, 0px)) !important;
     overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y pan-x !important;
     gap: 10px !important;
   }
   html.sb-mobile-webapk .p3-char-stage {
     width: 100% !important;
     max-height: 34dvh !important;
     min-height: 175px !important;
+    flex-shrink: 0 !important;
   }
   html.sb-mobile-webapk .p3-menu-track {
     width: 100% !important;
     max-width: 100% !important;
   }
-  html.sb-mobile-webapk .p3-hud-bar {
+  html.sb-mobile-webapk .p3-hud-top {
     flex-wrap: wrap !important;
     gap: 6px !important;
     font-size: 0.72rem !important;
+    flex-shrink: 0 !important;
   }
-  html.sb-mobile-webapk .p3-section-view {
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  html.sb-mobile-webapk .p3-classic-btn,
+  html.sb-mobile-webapk .p3-exit-btn {
+    min-height: 34px;
+    flex-shrink: 0;
+  }
+
+  /* Prevent HUD overlap and guarantee scrollable height inside every Drop Menu section */
+  html.sb-mobile-webapk .p3-dropmenu.is-section-open .p3-main-stage {
+    display: none !important;
+  }
+  html.sb-mobile-webapk .p3-dropmenu.is-section-open .p3-section-view {
+    position: relative !important;
+    inset: auto !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    padding: 6px 8px calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html.sb-mobile-webapk .p3-section-bar {
+    padding: 8px 10px !important;
+    margin-bottom: 8px !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+  html.sb-mobile-webapk .p3-section-quick-nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    max-width: 100% !important;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  html.sb-mobile-webapk .p3-section-quick-nav::-webkit-scrollbar {
+    display: none;
+  }
+  html.sb-mobile-webapk .p3-qnav-btn {
+    flex-shrink: 0 !important;
+  }
+  html.sb-mobile-webapk .p3-section-host {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y pan-x !important;
+    overscroll-behavior-y: contain;
+    padding: 10px 10px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
@@ -308,6 +387,6 @@ html.sb-mobile-apk .container {
 html.sb-mobile-apk .widget-header {
   top: env(safe-area-inset-top, 0px);
 }
-html.sb-mobile-apk .p3-hud-bar {
+html.sb-mobile-apk .p3-hud-top {
   padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
 }
