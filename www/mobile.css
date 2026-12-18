@@ -1,0 +1,313 @@
+/* SkyBlock Mobile WebAPK — Portrait Aspect-Ratio & Touch UX Layer (v4.10) */
+
+html.sb-mobile-webapk,
+html.sb-mobile-webapk body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+/* Reserve space for fixed Android bottom navigation bar */
+html.sb-mobile-webapk .container {
+  width: 100% !important;
+  max-width: 680px !important;
+  margin: 0 auto !important;
+  padding: 8px 10px calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box;
+}
+
+/* Hide Windows-only controls on mobile */
+html.sb-mobile-webapk #clickThroughBanner,
+html.sb-mobile-webapk #toggleMiniHudBtn,
+html.sb-mobile-webapk #miniHudQuestWrap,
+html.sb-mobile-webapk .main-tabs-bar,
+html.sb-mobile-webapk .shortcut-subhead,
+html.sb-mobile-webapk .shortcut-grid,
+html.sb-mobile-webapk #logWatchPathInput,
+html.sb-mobile-webapk #logWatchDetectBtn,
+html.sb-mobile-webapk #logWatchSaveBtn,
+html.sb-mobile-webapk #logWatchTestBtn,
+html.sb-mobile-webapk #logWatchTestRngBtn,
+html.sb-mobile-webapk #logWatchToggle,
+html.sb-mobile-webapk #logWatchStatusPill {
+  display: none !important;
+}
+
+/* Compact sticky header with horizontal action pill strip */
+html.sb-mobile-webapk .widget-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 10px !important;
+  border-radius: 12px !important;
+}
+
+html.sb-mobile-webapk .header-top {
+  flex-direction: column;
+  align-items: flex-start !important;
+  gap: 8px !important;
+}
+
+html.sb-mobile-webapk .clock-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html.sb-mobile-webapk .header-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 6px;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+html.sb-mobile-webapk .header-actions::-webkit-scrollbar { display: none; }
+
+html.sb-mobile-webapk .header-actions button,
+html.sb-mobile-webapk .btn-xs,
+html.sb-mobile-webapk .btn-gold,
+html.sb-mobile-webapk .btn-aqua {
+  min-height: 36px;
+  padding: 6px 10px;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+}
+
+/* Horizontal snap-scroll sub-tabs (Profile, Progression Guide, Filter pills) */
+html.sb-mobile-webapk .stat-tabs,
+html.sb-mobile-webapk .pg-subtabs,
+html.sb-mobile-webapk .filter-pills,
+html.sb-mobile-webapk .prof-pet-status-pills {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  gap: 6px;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+html.sb-mobile-webapk .stat-tabs::-webkit-scrollbar,
+html.sb-mobile-webapk .pg-subtabs::-webkit-scrollbar,
+html.sb-mobile-webapk .filter-pills::-webkit-scrollbar,
+html.sb-mobile-webapk .prof-pet-status-pills::-webkit-scrollbar {
+  display: none;
+}
+html.sb-mobile-webapk .stat-tabs > *,
+html.sb-mobile-webapk .pg-subtabs > * {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  min-height: 36px;
+}
+
+/* Portrait reflow for dense v4.10 multi-column grids & toolbars */
+@media (max-width: 680px) {
+  html.sb-mobile-webapk .prof-pet-grid,
+  html.sb-mobile-webapk .prof-col-grid,
+  html.sb-mobile-webapk .prof-shards-grid,
+  html.sb-mobile-webapk .pg-skills-grid,
+  html.sb-mobile-webapk .pg-kpi-grid,
+  html.sb-mobile-webapk .pg-mn-cart-grid,
+  html.sb-mobile-webapk .events-grid,
+  html.sb-mobile-webapk .sections-grid,
+  html.sb-mobile-webapk .grind-kpi-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  html.sb-mobile-webapk .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html.sb-mobile-webapk .mkt-controls,
+  html.sb-mobile-webapk .prof-pet-toolbar,
+  html.sb-mobile-webapk .profile-search-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  html.sb-mobile-webapk input[type="text"],
+  html.sb-mobile-webapk input[type="search"],
+  html.sb-mobile-webapk input[type="password"],
+  html.sb-mobile-webapk select {
+    min-height: 40px;
+    font-size: 16px !important; /* Prevents mobile browser auto-zoom */
+  }
+}
+
+/* 7-column HOTM & HOTF skill trees scaled fluidly to portrait viewport */
+html.sb-mobile-webapk .st-grid-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 2px;
+}
+html.sb-mobile-webapk .st-grid {
+  --sb-node-size: clamp(36px, calc((100vw - 48px) / 7), 50px);
+  gap: 4px !important;
+  justify-content: center;
+}
+html.sb-mobile-webapk .st-node {
+  width: var(--sb-node-size) !important;
+  height: var(--sb-node-size) !important;
+}
+html.sb-mobile-webapk .st-node-name {
+  font-size: 0.56rem !important;
+}
+
+/* Convert desktop floating hover tooltips into tap-friendly bottom sheets */
+html.sb-mobile-webapk #stFloatingTooltip,
+html.sb-mobile-webapk #mcLoreTooltip {
+  position: fixed !important;
+  left: 8px !important;
+  right: 8px !important;
+  top: auto !important;
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  width: auto !important;
+  max-width: calc(100vw - 16px) !important;
+  max-height: 48dvh !important;
+  overflow-y: auto !important;
+  z-index: 9999 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.78) !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+
+/* Portrait Drop Menu adaptation (3D character top, touch menu list below) */
+@media (max-width: 760px) {
+  html.sb-mobile-webapk .p3-main-stage {
+    flex-direction: column !important;
+    align-items: center !important;
+    padding: 8px 12px 28px !important;
+    overflow-y: auto !important;
+    gap: 10px !important;
+  }
+  html.sb-mobile-webapk .p3-char-stage {
+    width: 100% !important;
+    max-height: 34dvh !important;
+    min-height: 175px !important;
+  }
+  html.sb-mobile-webapk .p3-menu-track {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  html.sb-mobile-webapk .p3-hud-bar {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    font-size: 0.72rem !important;
+  }
+  html.sb-mobile-webapk .p3-section-view {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Fixed Android Bottom Navigation Bar */
+.sb-mob-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: rgba(13, 15, 23, 0.96);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 170, 0, 0.28);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.sb-mob-nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 46px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.66rem;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sb-mob-nav-btn span:first-child {
+  font-size: 1.08rem;
+  line-height: 1;
+}
+
+.sb-mob-nav-btn.active {
+  color: var(--sb-gold, #ffaa00);
+  background: rgba(255, 170, 0, 0.14);
+}
+
+/* PIN & Cloud Sync Modal */
+.sb-mob-pin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(6, 8, 14, 0.82);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.sb-mob-pin-backdrop.open { display: flex; }
+
+.sb-mob-pin-card {
+  width: 100%;
+  max-width: 360px;
+  background: #141824;
+  border: 1px solid rgba(255, 170, 0, 0.35);
+  border-radius: 16px;
+  padding: 18px;
+  color: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sb-mob-pin-card h3 { margin: 0; font-size: 1rem; color: var(--sb-gold, #ffaa00); }
+.sb-mob-pin-card p { margin: 0; font-size: 0.78rem; color: #94a3b8; }
+.sb-mob-pin-card label { font-size: 0.72rem; font-weight: 700; color: #cbd5e1; }
+.sb-mob-pin-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0b0e17;
+  color: #fff;
+  font-size: 16px;
+}
+.sb-mob-pin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.sb-mob-pin-err {
+  font-size: 0.74rem;
+  color: #fb7185;
+  min-height: 16px;
+}
+
+/* Android 15 (SDK 35) Edge-to-Edge Safe Area Insets for Standalone APK */
+html.sb-mobile-apk .container {
+  padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+}
+html.sb-mobile-apk .widget-header {
+  top: env(safe-area-inset-top, 0px);
+}
+html.sb-mobile-apk .p3-hud-bar {
+  padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+}

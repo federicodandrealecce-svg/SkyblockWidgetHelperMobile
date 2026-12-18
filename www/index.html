@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gold">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <title>SkyBlock Daily Widget v4.10 APK</title>
+  <link rel="stylesheet" href="/styles.css?v=4.10" />
+  <link rel="stylesheet" href="/mobile.css?v=4.10" />
+</head>
+<body>
+  <div class="container">
+    <div id="clickThroughBanner" class="click-through-banner" style="display:none;">⚡ Click-Through Active — Press Ctrl+Shift+X to interact</div>
+    <!-- Top-Level Separate Tabs -->
+    <nav class="main-tabs-bar" aria-label="Widget Views">
+      <button type="button" class="main-tab-btn active" data-main-tab="dailies">Daily &amp; Profile</button>
+      <button type="button" class="main-tab-btn" data-main-tab="ah">Auction House</button>
+      <button type="button" class="main-tab-btn" data-main-tab="bazaar">Bazaar</button>
+      <button type="button" class="main-tab-btn" data-main-tab="progression">Progression Guide</button>
+    </nav>
+
+    <!-- TAB 1: EXISTING DAILY TRACKER & PROFILE VIEWER -->
+    <div id="view-dailies">
+    <!-- Sticky Widget Header -->
+    <header class="widget-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <h1>SkyBlock Daily Widget</h1>
+          <span style="font-size:0.62rem; padding:1px 5px; border-radius:99px; background:var(--sb-gold-dim); color:var(--sb-gold); font-weight:700;">v4.10</span>
+        </div>
+        <div class="clock-bar">
+          <div class="clock-pill" title="Current UTC time">UTC <strong id="utcClock">--:--</strong></div>
+          <div class="clock-pill reset" title="Reset at 00:00 UTC">Reset <strong id="resetCountdown">--h --m</strong></div>
+          <button type="button" class="clock-pill streak" id="streakPillBtn" title="Daily completion streak &amp; 00:00 UTC auto-reset">🔥 <strong id="streakCount">0</strong>d</button>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn-gold btn-xs" id="openAddModalBtn">+ Add</button>
+        <button type="button" class="btn-xs" id="resetDayBtn" title="Uncheck all completed tasks">Reset Day</button>
+        <button type="button" class="btn-xs" id="collapseAllBtn">Collapse All</button>
+        <button type="button" class="btn-xs" id="exportBtn" title="Export backup JSON">Export</button>
+        <button type="button" class="btn-xs" id="openImportModalBtn" title="Import JSON backup">Import</button>
+        <button type="button" class="btn-xs" id="automationBtn" title="Minecraft latest.log watcher &amp; Profile API auto-sync">⚡ Auto</button>
+        <button type="button" class="btn-xs" id="toggleMiniHudBtn" title="Toggle compact Mini-HUD overlay layout">Mini-HUD</button>
+        <button type="button" class="btn-p3 btn-xs" id="toggleDropMenuBtn" title="Switch to Full Screen Drop Menu Overlay Mode">✦ Drop Menu</button>
+        <button type="button" class="btn-xs" id="displaySettingsBtn" title="Accent themes, font scale, density &amp; keyboard shortcuts (?)">⚙ Display</button>
+      </div>
+
+      <div class="progress-mini">
+        <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+        <strong id="progressText" style="color: var(--sb-gold); white-space: nowrap;">0/0 (0%)</strong>
+      </div>
+
+      <div class="streak-drawer" id="streakDrawer">
+        <div class="streak-top">
+          <div>
+            <strong style="color:#fb923c;">🔥 Streak: <span id="streakDrawerCur">0</span>d</strong>
+            <span style="color:var(--text-muted); margin-left:6px;">Best: <strong id="streakDrawerBest" style="color:var(--text-primary);">0</strong>d</span>
+            <span id="diskSyncBadge" style="margin-left:6px; font-size:0.65rem; color:var(--sb-green);">● Disk Synced</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:var(--text-secondary);">
+              <input type="checkbox" id="autoResetToggle" checked />
+              <span>Auto-reset 00:00 UTC</span>
+            </label>
+            <select id="streakThreshSelect" style="font-size:0.68rem; padding:2px 5px;">
+              <option value="any">Streak: ≥1 task</option>
+              <option value="half">Streak: ≥50%</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:0.65rem; color:var(--text-muted); display:flex; justify-content:space-between;">
+          <span>Last 14 UTC Days</span>
+          <span id="streakLastDateLabel">Today</span>
+        </div>
+        <div class="streak-heatmap" id="streakHeatmap"></div>
+      </div>
+
+      <div class="auto-drawer" id="automationDrawer" aria-label="Smart Dailies and Log Automation">
+        <div class="auto-section-head">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <strong style="color:var(--sb-aqua);">⚡ Minecraft latest.log Watcher</strong>
+            <span class="log-status-pill off" id="logWatchStatusPill">Off</span>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:0.72rem; color:var(--text-primary);">
+            <input type="checkbox" id="logWatchToggle" />
+            <span>Enable</span>
+          </label>
+        </div>
+        <div class="auto-path-row">
+          <input type="text" id="logWatchPathInput" class="input-field" placeholder="Auto-detects Vanilla, Prism, MultiMC, Modrinth, Lunar, Badlion..." style="flex:1; font-size:0.7rem;" />
+          <button type="button" class="btn-xs" id="logWatchDetectBtn" title="Scan standard Minecraft launchers for latest.log">Detect</button>
+          <button type="button" class="btn-aqua btn-xs" id="logWatchSaveBtn" title="Save custom path">Save</button>
+          <button type="button" class="btn-xs" id="logWatchTestBtn" title="Simulate a Fetchur chat match to test auto-check">Test</button>
+          <button type="button" class="btn-gold btn-xs" id="logWatchTestRngBtn" title="Simulate a live RNG drop from chat to test pricing &amp; alerts">Test RNG</button>
+        </div>
+        <div id="logWatchMetaLine" style="font-size:0.65rem; color:var(--text-muted); margin-bottom:7px;">
+          Read-only tailer (no mods required). Auto-checks /et, Fetchur, Puzzler, Commissions, Heavy Pearls &amp; Faction quests live from chat.
+        </div>
+        <div class="auto-toggles-row">
+          <label class="auto-toggle-item" title="Automatically check Experimentation Table when Profile API confirms an /et run today">
+            <input type="checkbox" id="autoSyncEtToggle" checked />
+            <span>Auto-check /et from Profile API</span>
+          </label>
+          <label class="auto-toggle-item" title="Flag Forge quest as Urgent &amp; display live ready count when Forge slots finish">
+            <input type="checkbox" id="autoSyncForgeUrgentToggle" checked />
+            <span>Auto-Urgent Forge when ready</span>
+          </label>
+          <label class="auto-toggle-item" title="Filter profile-tagged quests to match your active SkyBlock profile">
+            <input type="checkbox" id="profileFilterToggle" checked />
+            <span>Filter by active Profile</span>
+          </label>
+          <label class="auto-toggle-item" title="Play chime &amp; show Windows tray alert when latest.log captures an RNG drop">
+            <input type="checkbox" id="autoRngAlertToggle" checked />
+            <span>RNG drop tray alerts</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="display-popover" id="displayPopover" aria-label="Display Preferences and Keyboard Shortcuts">
+        <div class="display-row display-row-accent-theme">
+          <span style="font-weight:700; color:var(--text-primary);">Accent Theme</span>
+          <div class="theme-pills" id="themePills">
+            <button type="button" class="theme-pill active" data-theme-val="gold"><span class="theme-dot" style="background:#ffaa00;"></span>Gold</button>
+            <button type="button" class="theme-pill" data-theme-val="crimson"><span class="theme-dot" style="background:#f97316;"></span>Crimson Isle</button>
+            <button type="button" class="theme-pill" data-theme-val="hollows"><span class="theme-dot" style="background:#2dd4bf;"></span>Crystal Hollows</button>
+            <button type="button" class="theme-pill" data-theme-val="void"><span class="theme-dot" style="background:#c084fc;"></span>End Void</button>
+          </div>
+        </div>
+        <div class="display-row display-row-menu-variant">
+          <span style="font-weight:700; color:var(--text-primary);">Menu Variant</span>
+          <div class="theme-pills" id="menuVariantPills">
+            <button type="button" class="theme-pill active" data-menu-variant="persona3"><span class="theme-dot" style="background:#16cffb;"></span>Persona 3</button>
+            <button type="button" class="theme-pill" data-menu-variant="persona5"><span class="theme-dot" style="background:#e60012;"></span>Persona 5</button>
+          </div>
+        </div>
+        <div class="display-row">
+          <label for="fontScaleSlider" style="font-weight:600; color:var(--text-secondary);">Font Scale: <strong id="fontScaleValue" style="color:var(--sb-gold);">100%</strong></label>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <input type="range" id="fontScaleSlider" min="85" max="115" step="5" value="100" style="width:110px; accent-color:var(--sb-gold);" />
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:var(--text-secondary);">
+              <input type="checkbox" id="compactDensityToggle" />
+              <span>Compact</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:var(--text-secondary);" title="Disable UI animations and transitions">
+              <input type="checkbox" id="reduceMotionToggle" />
+              <span>Reduce Motion</span>
+            </label>
+          </div>
+        </div>
+        <div class="display-row">
+          <label for="soundVolumeSlider" style="font-weight:600; color:var(--text-secondary);">Sound Effects: <strong id="soundVolumeValue" style="color:var(--sb-gold);">60%</strong></label>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <input type="range" id="soundVolumeSlider" min="0" max="100" step="5" value="60" style="width:105px; accent-color:var(--sb-gold);" title="Chime volume" />
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:var(--text-secondary);" title="Mute all widget sound effects">
+              <input type="checkbox" id="soundMuteToggle" />
+              <span>Mute</span>
+            </label>
+            <button type="button" class="btn-xs" id="soundTestBtn" title="Preview chime sound">🔔 Test</button>
+          </div>
+        </div>
+        <div class="shortcut-subhead">In-App &amp; Mini-HUD Shortcuts</div>
+        <div class="shortcut-grid">
+          <div><span class="kbd-key">1</span>–<span class="kbd-key">4</span>Switch main tabs</div>
+          <div><span class="kbd-key">/</span>Focus search box</div>
+          <div><span class="kbd-key">R</span>Refresh active view</div>
+          <div><span class="kbd-key">Esc</span>Close modal / lore</div>
+          <div><span class="kbd-key">?</span>Toggle this panel</div>
+          <div><span class="kbd-key">Hover</span>AH item lore preview</div>
+          <div><span class="kbd-key">↑</span>/<span class="kbd-key">↓</span>Step Mini-HUD quest</div>
+          <div><span class="kbd-key">Space</span>Check Mini-HUD quest</div>
+        </div>
+        <div class="shortcut-subhead">Global Hotkeys — Classic Mode Only</div>
+        <div class="shortcut-grid">
+          <div><span class="kbd-key">Ctrl+Shift+S</span>Show / Hide widget</div>
+          <div><span class="kbd-key">Ctrl+Shift+M</span>Toggle Mini-HUD</div>
+          <div><span class="kbd-key">Ctrl+Shift+X</span>Click-Through overlay</div>
+          <div><span class="kbd-key">Ctrl+Shift+C</span>Copy active /warp cmd</div>
+        </div>
+        <div class="shortcut-subhead">Global Hotkey — Full Screen Drop Menu Mode Only</div>
+        <div class="shortcut-grid">
+          <div><span class="kbd-key">Ctrl+Shift+F</span>Drop / Hide Full Screen Menu</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Stat Tracker (Official Hypixel API v2 via Local Widget Proxy) -->
+    <section class="panel" id="statTrackerPanel" aria-label="Live Stat Tracker">
+      <div class="panel-head">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <strong style="font-size:0.82rem;">Player Stat Tracker</strong>
+          <span style="font-size:0.64rem; padding:1px 6px; border-radius:99px; background:var(--sb-aqua-dim); color:var(--sb-aqua); font-weight:700;">HYPIXEL API v2</span>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="btn-xs" id="toggleKeyBoxBtn" title="Configure Hypixel API Key">🔑 Key</button>
+          <button type="button" class="btn-xs" id="demoProfileBtn">Demo</button>
+          <button type="button" class="btn-xs" id="toggleStatsBtn">Hide</button>
+        </div>
+      </div>
+      <div class="panel-body" id="statPanelBody">
+        <div id="apiKeyBox" style="display:none; background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:8px; margin-bottom:8px;">
+          <div style="font-size:0.7rem; color:var(--text-secondary); margin-bottom:5px;">
+            Stored locally on your PC only. Get a free key at
+            <a href="https://developer.hypixel.net/dashboard" target="_blank" rel="noopener noreferrer" style="color:var(--sb-aqua);">developer.hypixel.net</a>
+            (click <strong>Create App → Personal</strong> for a permanent key).
+          </div>
+          <div style="display:flex; gap:5px;">
+            <input type="password" id="hypixelKeyInput" class="input-field" placeholder="Paste Hypixel API Key..." style="flex:1;" />
+            <button type="button" class="btn-gold btn-xs" id="saveKeyBtn">Save Key</button>
+          </div>
+        </div>
+
+        <form class="stat-search-row" id="statSearchForm">
+          <input type="text" id="ignInput" class="input-field" placeholder="Minecraft IGN..." required />
+          <button type="submit" class="btn-aqua btn-xs" id="searchPlayerBtn">Search</button>
+          <select id="profileSelect" style="display:none;"></select>
+          <button type="button" class="btn-xs save-profile-btn" id="saveProfileBtn" style="display:none;" title="Save or remove this profile preset">☆ Save</button>
+          <button type="button" class="btn-xs" id="refreshStatsBtn" style="display:none;" title="Force live refresh">↻</button>
+        </form>
+
+        <div id="savedProfilesDrawer" class="saved-profiles-drawer collapsed">
+          <button type="button" id="savedProfilesToggle" class="saved-profiles-toggle" aria-expanded="false">
+            <span class="saved-profiles-title">★ Saved Profiles (<span id="savedProfilesCount">0</span>)</span>
+            <span class="saved-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div id="savedProfilesBody" class="saved-profiles-body">
+            <div id="savedProfilesList" class="saved-profiles-list"></div>
+          </div>
+        </div>
+
+        <div id="statErrorBox" class="stat-error"></div>
+        <div id="statContent">
+          <div style="text-align:center; color:var(--text-muted); font-size:0.74rem; padding:6px 0;">
+            Click <strong>🔑 Key</strong> to save your Hypixel API key, then enter your IGN (or click <strong>Demo</strong>) to load <strong>Level, Skills, Stats, Networth &amp; Accessories</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Mayor & SkyBlock Calendar Event Timers -->
+    <section class="panel" id="mayorEventsPanel" aria-label="Mayor and SkyBlock Events">
+      <div class="panel-head">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong style="font-size:0.82rem;">Mayor &amp; Events</strong>
+          <span id="sbDatePill" style="font-size:0.65rem; padding:1px 6px; border-radius:99px; background:rgba(255,170,0,0.14); color:var(--sb-gold); font-weight:700;">SkyBlock Year --</span>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="btn-xs" id="toggleAlertsBtn" title="Toggle Windows tray balloon alerts for SkyBlock events, Forge completions &amp; Watchlist price triggers">🔔 Alerts: ON</button>
+          <button type="button" class="btn-xs" id="toggleAllEventsBtn" title="Show all SkyBlock events">All</button>
+          <button type="button" class="btn-xs" id="refreshMayorBtn" title="Refresh active Mayor from Hypixel API">↻</button>
+          <button type="button" class="btn-xs" id="toggleEventsBtn">Hide</button>
+        </div>
+      </div>
+      <div class="panel-body" id="eventsPanelBody">
+        <div class="mayor-bar">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="mayor-chip" id="mayorChipBtn" title="Click to view Mayor perks &amp; current election">👑 Mayor: <span id="mayorNameSpan">Loading...</span> ▾</button>
+            <span class="minister-chip" id="ministerChip" style="display:none;">🏛️ <span id="ministerNameSpan"></span></span>
+          </div>
+          <span id="mayorYearMeta" style="font-size:0.68rem; color:var(--text-muted);"></span>
+        </div>
+        <div class="mayor-perks-drawer" id="mayorPerksDrawer"></div>
+        <div class="events-grid" id="sbEventsGrid"></div>
+      </div>
+    </section>
+
+    <!-- Live Session Grind & RNG Drop Tracker (latest.log + Manual Loot) -->
+    <section class="panel" id="sessionGrindPanel" aria-label="Session Grind and RNG Drop Tracker">
+      <div class="panel-head">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong style="font-size:0.82rem;">🎲 Session Grind &amp; RNG Tracker</strong>
+          <span id="grindSessionStatePill" class="grind-state-pill idle">IDLE</span>
+        </div>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button type="button" class="btn-aqua btn-xs" id="grindTimerToggleBtn" title="Start or pause the grind session timer">▶ Start</button>
+          <button type="button" class="btn-xs" id="grindResetBtn" title="Reset session timer and clear logged drops">↺ Reset</button>
+          <button type="button" class="btn-xs" id="toggleGrindPanelBtn">Hide</button>
+        </div>
+      </div>
+      <div class="panel-body" id="grindPanelBody">
+        <div class="grind-kpi-grid">
+          <div class="grind-kpi">
+            <span class="grind-kpi-label">Session Time</span>
+            <strong class="grind-kpi-val" id="grindElapsedVal">00:00:00</strong>
+          </div>
+          <div class="grind-kpi">
+            <span class="grind-kpi-label">Total Loot</span>
+            <strong class="grind-kpi-val" id="grindTotalCoinsVal" style="color:var(--sb-gold);">0</strong>
+          </div>
+          <div class="grind-kpi">
+            <span class="grind-kpi-label">Coins / Hour</span>
+            <strong class="grind-kpi-val" id="grindCoinsPerHrVal" style="color:var(--sb-green);">0/hr</strong>
+          </div>
+          <div class="grind-kpi">
+            <span class="grind-kpi-label">RNG Drops</span>
+            <strong class="grind-kpi-val" id="grindDropCountVal" style="color:var(--sb-aqua);">0</strong>
+          </div>
+        </div>
+        <form class="grind-manual-row" id="grindManualForm">
+          <input type="text" id="grindManualNameInput" class="input-field" placeholder="Log drop manually (e.g., Necron's Handle, Recombobulator 3000)..." style="flex:1; font-size:0.71rem;" />
+          <input type="number" id="grindManualQtyInput" class="input-field" min="1" max="9999" value="1" title="Quantity" style="width:46px; font-size:0.71rem; text-align:center;" />
+          <input type="text" id="grindManualCoinsInput" class="input-field" placeholder="Auto price" title="Optional coin override (e.g. 12.5m)" style="width:78px; font-size:0.71rem;" />
+          <button type="submit" class="btn-gold btn-xs" id="grindManualAddBtn">+ Add</button>
+        </form>
+        <div class="grind-drops-list" id="grindDropsList">
+          <div class="grind-empty-hint">
+            Enable <strong>⚡ Automation → Minecraft latest.log Watcher</strong> to auto-capture <code>RARE DROP!</code> / <code>CRAZY RARE DROP!</code> / <code>PRAY TO RNGESUS</code> lines with live SkyHelper/Bazaar pricing, or log chest loot above.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Attribute Shard Search & Fusion Finder (MISC Tab + Classic Mode) -->
+    <section class="panel" id="shardSearchPanel" aria-label="Attribute Shard Search and Fusion Finder">
+      <div class="panel-head">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong style="font-size:0.82rem;">🔮 Attribute Shard Search &amp; Fusion Finder</strong>
+          <span id="shardSearchCountPill" class="shard-count-pill">0 Shards</span>
+        </div>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button type="button" class="btn-xs" id="checkShardsApiBtn" title="Run live API check on Hypixel &amp; SkyShards endpoints">🔌 API Check</button>
+          <button type="button" class="btn-aqua btn-xs" id="syncShardsDataBtn" title="Sync live Bazaar shard prices and community fusion catalog">↻ Sync</button>
+          <button type="button" class="btn-xs" id="toggleShardSearchBtn">Hide</button>
+        </div>
+      </div>
+      <div class="panel-body" id="shardSearchBody">
+        <div class="shard-search-controls">
+          <input type="text" id="shardSearchInput" class="input-field" placeholder="Search shard name, buff, or fusion ingredient..." style="flex:1; min-width:170px; font-size:0.72rem;" />
+          <select id="shardAttrFilterSelect" title="Filter by specific Attribute / Stat granted" style="font-size:0.71rem;"></select>
+          <select id="shardRarityFilterSelect" title="Filter by Shard Rarity" style="font-size:0.71rem;">
+            <option value="ALL">All Rarities</option>
+            <option value="COMMON">Common (96)</option>
+            <option value="UNCOMMON">Uncommon (64)</option>
+            <option value="RARE">Rare (48)</option>
+            <option value="EPIC">Epic (32)</option>
+            <option value="LEGENDARY">Legendary (24)</option>
+          </select>
+          <select id="shardSourceFilterSelect" title="Filter by Fusion / Ownership / Bazaar" style="font-size:0.71rem;">
+            <option value="ALL">All Sources</option>
+            <option value="bazaar">On Bazaar (Priced)</option>
+            <option value="special">Special / Chameleon Fusion</option>
+            <option value="fusion">Any Fusion</option>
+            <option value="owned">Owned on Profile</option>
+            <option value="missing">Not Owned on Profile</option>
+          </select>
+          <select id="shardSortSelect" title="Sort Shards by live Bazaar Price" style="font-size:0.71rem;">
+            <option value="default">Sort: Default</option>
+            <option value="price_asc">Filter by Price (Ascending)</option>
+            <option value="price_desc">Filter by Price (Descending)</option>
+          </select>
+        </div>
+        <div class="shard-attr-chips" id="shardAttrChips" aria-label="Quick Attribute Filters"></div>
+        <div class="shard-api-health" id="shardApiHealthBar" style="display:none;"></div>
+        <div class="shard-search-results" id="shardSearchResults"></div>
+      </div>
+    </section>
+
+
+    <!-- Search & Island Filter -->
+    <section class="filter-panel" id="dailiesFilterPanel">
+      <div class="filter-top">
+        <input type="text" id="activitySearchInput" class="input-field" placeholder="Filter quests or /commands..." />
+        <button type="button" class="btn-xs" id="restoreDefaultsBtn" title="Restore all 19 default quests">Defaults</button>
+      </div>
+      <div class="island-pills" id="islandPills"></div>
+      <div class="profile-scope-bar" id="profileScopeBar" style="display:none;"></div>
+    </section>
+
+    <!-- Dynamic Themed Category Sections -->
+    <main id="sectionsContainer" class="sections-grid"></main>
+
+    <!-- Mini-HUD Single-Quest Scroller (visible only in Mini-HUD mode) -->
+    <section id="miniHudQuestWrap" class="mini-hud-quest-wrap" aria-label="Mini-HUD Daily Quest">
+      <div class="mini-hud-bar">
+        <div class="mini-hud-nav">
+          <button type="button" class="btn-xs" id="miniHudPrevBtn" title="Previous daily quest (↑ / ←)">◀</button>
+          <span id="miniHudCounter" class="mini-hud-counter">0 / 0</span>
+          <button type="button" class="btn-xs" id="miniHudNextBtn" title="Next daily quest (↓ / →)">▶</button>
+        </div>
+        <div class="mini-hud-controls">
+          <button type="button" class="mini-hud-pill" id="miniHudHideDoneBtn" title="Show only unfinished quests">Pending</button>
+          <button type="button" class="mini-hud-pill active" id="miniHudAutoNextBtn" title="Auto-advance to next unfinished quest when checked">Auto-Next</button>
+          <button type="button" class="btn-gold btn-xs" id="miniHudRestoreBtn" title="Exit Mini-HUD mode (Ctrl+Shift+M)">Expand</button>
+        </div>
+      </div>
+      <div id="miniHudQuestSlot" class="mini-hud-quest-slot"></div>
+      <div id="miniHudGrindBar" class="mini-hud-grind-bar" style="display:none;" title="Live Session Grind &amp; RNG Profit Ticker">
+        <span id="miniHudGrindStats">⏱ 00:00 · +0 (0/hr)</span>
+        <span id="miniHudGrindLast" class="mini-hud-grind-last">0 RNG</span>
+      </div>
+    </section>
+    </div>
+
+    <!-- TAB 2: AUCTION HOUSE SEARCH -->
+    <div id="view-ah" style="display:none;">
+      <section class="panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <strong style="font-size:0.86rem;">Auction House Search</strong>
+            <span style="font-size:0.64rem; padding:1px 6px; border-radius:99px; background:var(--sb-aqua-dim); color:var(--sb-aqua); font-weight:700;">LIVE API v2</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="ahStatusText" style="font-size:0.7rem; color:var(--text-secondary);">Not loaded</span>
+            <button type="button" class="btn-aqua btn-xs" id="ahRefreshBtn">↻ Load / Refresh AH</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="ahProgressWrap" style="display:none; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-secondary); margin-bottom:3px;">
+              <span id="ahProgressLabel">Scanning Auction House...</span>
+              <span id="ahProgressPct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="ahProgressBar"></div></div>
+          </div>
+          <div id="ahErrorBox" class="stat-error"></div>
+
+          <div class="mkt-controls">
+            <input type="text" id="ahSearchInput" class="input-field" placeholder="Search item name (e.g., Hyperion, Juju, Necron, Dragon)..." />
+            <select id="ahTypeFilter">
+              <option value="bin">BIN Only</option>
+              <option value="all">All Listings</option>
+              <option value="auc">Auctions Only</option>
+            </select>
+            <select id="ahTierFilter">
+              <option value="ALL">All Rarities</option>
+              <option value="COMMON">Common</option>
+              <option value="UNCOMMON">Uncommon</option>
+              <option value="RARE">Rare</option>
+              <option value="EPIC">Epic</option>
+              <option value="LEGENDARY">Legendary</option>
+              <option value="MYTHIC">Mythic</option>
+              <option value="DIVINE">Divine</option>
+              <option value="SPECIAL">Special</option>
+            </select>
+            <select id="ahCatFilter">
+              <option value="ALL">All Categories</option>
+              <option value="weapon">Weapons</option>
+              <option value="armor">Armor</option>
+              <option value="accessories">Accessories</option>
+              <option value="consumables">Consumables</option>
+              <option value="blocks">Blocks</option>
+              <option value="misc">Misc</option>
+            </select>
+            <select id="ahEnchFilter">
+              <option value="ALL">Enchants: Any</option>
+              <option value="ENCH">Weapons: Enchanted</option>
+              <option value="CLEAN">Weapons: Clean (None)</option>
+              <option value="SPECIFIC">Specific Enchantment</option>
+            </select>
+            <select id="ahSortSelect">
+              <option value="price_asc">Lowest Price</option>
+              <option value="price_desc">Highest Price</option>
+              <option value="ending_asc">Ending Soonest</option>
+              <option value="bids_desc">Most Bids</option>
+            </select>
+          </div>
+          <div id="ahSpecificEnchWrap" style="display:none; margin-bottom:8px;">
+            <input type="text" id="ahSpecificEnchInput" class="input-field" style="width:100%;" placeholder="Search specific enchantment (e.g., Soul Eater, Chimera, Sharpness VII)..." />
+          </div>
+          <div class="mkt-subbar-tier4">
+            <select id="ahStarFilter" title="Filter by Dungeon / Crimson Stars &amp; Master Stars">
+              <option value="0">Stars: Any</option>
+              <option value="1">1★+</option>
+              <option value="3">3★+</option>
+              <option value="5">5★+</option>
+              <option value="6">6★+ (Master)</option>
+              <option value="10">10★ (Max)</option>
+            </select>
+            <select id="ahAttrFilter" title="Filter by Crimson Isle / Kuudra Attribute">
+              <option value="ALL">Attribute: Any</option>
+              <option value="ANY_ATTR">Has Any Attribute</option>
+              <option value="Veteran">Veteran</option>
+              <option value="Vitality">Vitality</option>
+              <option value="Magic Find">Magic Find</option>
+              <option value="Mana Pool">Mana Pool</option>
+              <option value="Breeze">Breeze</option>
+              <option value="Dominance">Dominance</option>
+              <option value="Blazing Fortune">Blazing Fortune</option>
+              <option value="Fishing Speed">Fishing Speed</option>
+              <option value="Double Hook">Double Hook</option>
+              <option value="Lifeline">Lifeline</option>
+              <option value="Speed">Speed</option>
+              <option value="Mana Regeneration">Mana Regeneration</option>
+              <option value="Experience">Experience</option>
+              <option value="Undead Resistance">Undead Resistance</option>
+              <option value="Arachno Resistance">Arachno Resistance</option>
+              <option value="Blazing Resistance">Blazing Resistance</option>
+              <option value="Trophy Hunter">Trophy Hunter</option>
+            </select>
+            <select id="ahAttrTierMin" title="Minimum Attribute Tier (I-X)" style="display:none;">
+              <option value="1">Tier I+</option>
+              <option value="3">Tier III+</option>
+              <option value="5">Tier V+</option>
+              <option value="7">Tier VII+</option>
+              <option value="10">Tier X</option>
+            </select>
+            <button type="button" class="lbin-toggle-btn" id="ahLbinOnlyBtn" title="Collapse BIN listings to the single Lowest BIN per item">LBIN Only</button>
+          </div>
+          <div class="mkt-subbar-v27">
+            <select id="ahRecombFilter" title="Filter by Recombobulator 3000 upgrade">
+              <option value="ALL">Recomb: Any</option>
+              <option value="YES">Recombobulated</option>
+              <option value="NO">Non-Recomb</option>
+            </select>
+            <select id="ahPetLvlFilter" title="Filter Pets by Level">
+              <option value="ALL">Pet Lvl: Any</option>
+              <option value="PETS">Pets Only</option>
+              <option value="50">Pet Lvl 50+</option>
+              <option value="80">Pet Lvl 80+</option>
+              <option value="100">Pet Lvl 100+</option>
+              <option value="200">Pet Lvl 200</option>
+            </select>
+            <select id="ahPetMetaFilter" title="Filter Pets by Candy &amp; Held Pet Item">
+              <option value="ALL">Pet Meta: Any</option>
+              <option value="CLEAN">Clean (0/10 Candy)</option>
+              <option value="CANDIED">Candied (1+/10)</option>
+              <option value="ITEM">Has Pet Item</option>
+            </select>
+            <select id="ahCosmeticFilter" title="Filter by Fire Sale Skin or Armor Dye">
+              <option value="ALL">Skin / Dye: Any</option>
+              <option value="SKIN">Skinned Only</option>
+              <option value="DYE">Dyed Only</option>
+              <option value="ANY">Skinned or Dyed</option>
+            </select>
+          </div>
+          <div class="mkt-subbar">
+            <input type="text" id="ahMinPriceInput" class="input-field" placeholder="Min (e.g. 5m)" title="Minimum price (supports k, m, b shorthand)" />
+            <input type="text" id="ahMaxPriceInput" class="input-field" placeholder="Max (e.g. 150m)" title="Maximum price (supports k, m, b shorthand)" />
+            <button type="button" class="watch-toggle-btn" id="ahWatchOnlyBtn" title="Filter to starred watchlist items">★ Watchlist (<span id="ahWatchCount">0</span>)</button>
+            <button type="button" class="btn-xs" id="ahClearPriceBtn" title="Clear price range, LBIN, star, attribute &amp; watchlist filters" style="display:none;">Clear</button>
+          </div>
+          <div id="ahWatchChips" class="watch-chips" style="display:none;"></div>
+
+          <div id="ahSummary" class="stats-grid" style="margin-bottom:8px; display:none;"></div>
+          <div id="ahResults" class="mkt-list">
+            <div class="empty-state">Click <strong>Load / Refresh AH</strong> to scan active Hypixel SkyBlock auctions.</div>
+          </div>
+          <div style="text-align:center; margin-top:8px;">
+            <button type="button" class="btn-xs" id="ahShowMoreBtn" style="display:none;">Show More Results</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: BAZAAR SEARCH -->
+    <div id="view-bazaar" style="display:none;">
+      <section class="panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <strong style="font-size:0.86rem;">Bazaar Search</strong>
+            <span style="font-size:0.64rem; padding:1px 6px; border-radius:99px; background:var(--sb-forest-dim); color:var(--sb-forest); font-weight:700;">LIVE API v2</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="bzStatusText" style="font-size:0.7rem; color:var(--text-secondary);">Not loaded</span>
+            <button type="button" class="btn-forest btn-xs" id="bzRefreshBtn">↻ Refresh Bazaar</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="bzErrorBox" class="stat-error"></div>
+
+          <div class="mkt-controls">
+            <input type="text" id="bzSearchInput" class="input-field" placeholder="Search Bazaar item or ID (e.g., Booster Cookie, Recombobulator, Enchanted Mithril)..." />
+            <select id="bzAvailFilter">
+              <option value="all">All Products</option>
+              <option value="instock">In Stock (Buy &amp; Sell)</option>
+              <option value="highvol">High Volume (10k+/wk)</option>
+              <option value="npc_arb">💰 NPC Arbitrage (Profit)</option>
+              <option value="craft_flip">⚒️ Craft Flips (Profit)</option>
+              <option value="watchlist">★ Watchlist Only</option>
+            </select>
+            <select id="bzSortSelect">
+              <option value="vol_desc">Most Active (7d Vol)</option>
+              <option value="margin_highvol">Best Net Flip (High Vol 50k+)</option>
+              <option value="net_margin_coins">Best After-Tax Margin (Coins)</option>
+              <option value="net_margin_pct">Best After-Tax Margin (%)</option>
+              <option value="npc_profit">Best NPC Arbitrage (Coins)</option>
+              <option value="craft_profit">Best Craft Flip (Coins)</option>
+              <option value="buy_desc">Highest Insta-Buy</option>
+              <option value="buy_asc">Lowest Insta-Buy</option>
+              <option value="name_asc">Name (A-Z)</option>
+            </select>
+          </div>
+          <div class="bz-engine-bar">
+            <div class="bz-engine-group">
+              <label for="bzTaxSelect">Bazaar Tax:</label>
+              <select id="bzTaxSelect" title="Bazaar sell offer tax rate for after-tax profit calculations">
+                <option value="1.25">1.25% (Default)</option>
+                <option value="1.125">1.125% (Flipper I)</option>
+                <option value="1.0">1.00% (Flipper II)</option>
+              </select>
+            </div>
+            <div class="bz-engine-group">
+              <label for="mktPollSelect">Watchlist Poll:</label>
+              <select id="mktPollSelect" title="Background polling for Bazaar &amp; AH watchlist price alerts + sparkline history">
+                <option value="0">Off (Manual)</option>
+                <option value="2">Every 2m</option>
+                <option value="5">Every 5m</option>
+                <option value="10">Every 10m</option>
+              </select>
+            </div>
+            <span id="mktPollStatus" class="poll-status-pill" title="Background watchlist polling &amp; sparkline logger status">Poll: Off</span>
+          </div>
+
+          <div id="bzWatchChips" class="watch-chips" style="display:none;"></div>
+          <div id="bzSummary" class="stats-grid" style="margin-bottom:8px; display:none;"></div>
+          <div id="bzResults" class="mkt-list">
+            <div class="empty-state">Click <strong>Refresh Bazaar</strong> to load live Bazaar prices and availability.</div>
+          </div>
+          <div style="text-align:center; margin-top:8px;">
+            <button type="button" class="btn-xs" id="bzShowMoreBtn" style="display:none;">Show More Products</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 4: PROGRESSION GUIDE (STANDALONE) -->
+    <div id="view-progression" style="display:none;">
+      <section class="panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:0.86rem;">Progression Guide &amp; Next Steps</strong>
+            <span style="font-size:0.64rem; padding:1px 6px; border-radius:99px; background:var(--sb-violet-dim); color:var(--sb-violet); font-weight:700;">ADAPTIVE ROADMAP</span>
+          </div>
+          <div class="pg-head-actions">
+            <select id="pgProfileSelect" title="Select loaded profile" style="display:none; font-size:0.72rem; padding:3px 6px;"></select>
+            <button type="button" class="btn-xs" id="pgSyncBtn">Refresh from Profile</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="pgNoProfileBanner" class="pg-empty-notice" style="display:none;">
+            <div>
+              <strong style="color:var(--sb-gold);">No player profile loaded yet.</strong>
+              <div style="color:var(--text-secondary); margin-top:2px;">Load your Hypixel username (or Demo Profile) in <strong>Daily &amp; Profile</strong> to personalize priority steps to your exact Skills, Magical Power, and Networth. General roadmaps &amp; checklists remain usable below.</div>
+            </div>
+            <button type="button" class="btn-xs" id="pgGoProfileBtn" style="border-color:var(--sb-gold); color:var(--sb-gold);">Go to Profile Setup</button>
+          </div>
+
+          <div id="pgStageBanner" class="pg-stage-banner"></div>
+
+          <div class="pg-subtabs" role="tablist" aria-label="Progression Sections">
+            <button type="button" class="pg-subtab-btn active" data-pg-tab="next">Next Steps</button>
+            <button type="button" class="pg-subtab-btn" data-pg-tab="skills">Skills Roadmap</button>
+            <button type="button" class="pg-subtab-btn" data-pg-tab="accessories">Accessories &amp; MP</button>
+            <button type="button" class="pg-subtab-btn" data-pg-tab="minions">🤖 Minion Slots</button>
+            <button type="button" class="pg-subtab-btn" data-pg-tab="collections">📦 Collections</button>
+            <button type="button" class="pg-subtab-btn" data-pg-tab="pets">🐾 Pet Score</button>
+            <button type="button" class="pg-subtab-btn" data-pg-tab="milestones">Essential Milestones</button>
+          </div>
+
+          <div id="pgContent"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <!-- ============================================================
+       v3.0 FULLSCREEN DROP MENU (Persona 3 Reload Inspired)
+       ============================================================ -->
+  <div id="p3DropMenu" class="p3-dropmenu" aria-hidden="true" role="dialog" aria-label="SkyBlock Fullscreen Drop Menu">
+    <canvas id="p3BgCanvas" class="p3-bg-canvas" aria-hidden="true"></canvas>
+    <div id="p3WaterRipple" class="p3-water-ripple" aria-hidden="true"></div>
+
+    <div id="p3Watermark" class="p3-bg-watermark" aria-hidden="true">
+      <span class="p3-wm-top" id="p3WmTop">SKYBLOCK</span>
+      <span class="p3-wm-bot" id="p3WmBot">MENU</span>
+    </div>
+
+    <!-- Persona 5 Royal Authentic Split Crimson / Starburst & Comic Cutout Layers -->
+    <div id="p5SplitBg" class="p5-split-bg p5-only-el" aria-hidden="true">
+      <div class="p5-crimson-field"></div>
+      <div class="p5-starburst-field"></div>
+    </div>
+
+    <!-- Persona 5 Top-Right Stacked Calling Card & Dynamic Section Header -->
+    <div id="p5TopRightCard" class="p5-topright-card p5-only-el" aria-hidden="true">
+      <div class="p5-tr-banner">
+        <span class="p5-tr-sub" id="p5TopRightSub">DAILY TRACKER // v4.10</span>
+      </div>
+      <div class="p5-tr-mainbox">
+        <span class="p5-tr-title" id="p5TopRightTitle">SKYBLOCK DAILIES</span>
+      </div>
+      <div class="p5-tr-indexcard">
+        <span class="p5-tr-idx" id="p5BigIndex">01</span>
+      </div>
+    </div>
+
+    <!-- Persona 5 Foreground Giant Jagged Dynamic Section Cutout Banner -->
+    <div id="p5CommandBanner" class="p5-command-banner p5-only-el" aria-hidden="true">
+      <div class="p5-cmd-shadow" id="p5CmdShadow">DAILIES</div>
+      <div class="p5-cmd-plate">
+        <span id="p5CmdText">DAILIES</span>
+      </div>
+    </div>
+
+    <!-- Persona 5 Bottom-Left Star Emblem & Progress Plaque -->
+    <div id="p5BottomLeftTag" class="p5-bottomleft-tag p5-only-el" aria-hidden="true">
+      <span class="p5-bl-star">★</span>
+      <span class="p5-bl-text" id="p5BottomStat">PHANTOM THIEF</span>
+    </div>
+
+    <!-- Top P3R Status HUD -->
+    <header class="p3-hud-top">
+      <div class="p3-hud-brand">
+        <div class="p3-brand-slash" aria-hidden="true"></div>
+        <div class="p3-brand-meta">
+          <span class="p3-brand-kicker">HYPIXEL SKYBLOCK // v4.10</span>
+          <span class="p3-brand-player" id="p3PlayerTag">GUEST ADVENTURER</span>
+        </div>
+      </div>
+
+      <div class="p3-hud-right">
+        <div class="p3-hud-slant-box">
+          <div class="p3-hud-date-row">
+            <span class="p3-hud-sbdate" id="p3HudSbDate">SKYBLOCK YEAR --</span>
+            <span class="p3-hud-sep">//</span>
+            <span class="p3-hud-mayor" id="p3HudMayor">MAYOR: --</span>
+          </div>
+          <div class="p3-hud-stats-row">
+            <span class="p3-hud-chip">UTC <strong id="p3HudClock">--:--</strong></span>
+            <span class="p3-hud-chip p3-chip-reset">RESET <strong id="p3HudReset">--h --m</strong></span>
+            <span class="p3-hud-chip p3-chip-streak">🔥 <strong id="p3HudStreak">0</strong>d</span>
+            <span class="p3-hud-chip p3-chip-prog">DAILIES <strong id="p3HudProgress">0/0 (0%)</strong></span>
+          </div>
+        </div>
+        <button type="button" class="p3-classic-btn" id="p3ClassicModeBtn" title="Switch back to Classic Floating Window Mode">
+          <span>CLASSIC MODE</span>
+        </button>
+        <button type="button" class="p3-exit-btn" id="p3ExitBtn" title="Hide Full Screen Overlay — Press Ctrl+Shift+F to bring back (Esc)">
+          <span class="p3-exit-key">ESC</span>
+          <span>HIDE</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Drop Menu Stage (3D Minecraft Character + Slanted Kinetic Options) -->
+    <div id="p3MainStage" class="p3-main-stage">
+      <!-- 3D Minecraft Character Dropping From Above -->
+      <div id="p3CharStage" class="p3-char-stage" aria-label="Player 3D Minecraft Character">
+        <canvas id="p3CharCanvas" class="p3-char-canvas"></canvas>
+        <div class="p3-char-caption">
+          <div class="p3-char-name-row">
+            <button type="button" class="p3-char-arrow hidden" id="p3PrevProfileBtn" title="Previous Saved Profile (←)" aria-label="Previous Saved Profile">◀</button>
+            <span class="p3-char-name" id="p3CharName">SkyBlock Player</span>
+            <button type="button" class="p3-char-arrow hidden" id="p3NextProfileBtn" title="Next Saved Profile (→)" aria-label="Next Saved Profile">▶</button>
+          </div>
+          <span class="p3-char-meta" id="p3CharMeta">Demo Skin · Load IGN in Profile</span>
+          <span class="p3-char-preset-pill" id="p3CharPresetPill" style="display:none;"></span>
+        </div>
+      </div>
+
+      <!-- Slanted Kinetic Option List -->
+      <nav class="p3-menu-column" aria-label="Drop Menu Sections">
+        <div class="p3-menu-track" id="p3MenuTrack">
+          <div class="p3-cursor" id="p3Cursor" aria-hidden="true">
+            <div class="p3-cursor-magenta"></div>
+            <div class="p3-cursor-white"></div>
+          </div>
+          <ul class="p3-menu-list" id="p3MenuList" role="listbox" aria-label="Widget Sections">
+            <li class="p3-menu-item active" role="option" aria-selected="true" data-p3-section="dailies" data-p3-index="0" style="--p3-skew:-6deg; --p3-x:0vw;">
+              <button type="button" class="p3-menu-btn">
+                <span class="p3-item-num">01</span>
+                <span class="p3-item-label">DAILY QUESTS</span>
+              </button>
+            </li>
+            <li class="p3-menu-item" role="option" aria-selected="false" data-p3-section="profile" data-p3-index="1" style="--p3-skew:-5deg; --p3-x:1.1vw;">
+              <button type="button" class="p3-menu-btn">
+                <span class="p3-item-num">02</span>
+                <span class="p3-item-label">PLAYER PROFILE</span>
+              </button>
+            </li>
+            <li class="p3-menu-item" role="option" aria-selected="false" data-p3-section="ah" data-p3-index="2" style="--p3-skew:-6.5deg; --p3-x:0.4vw;">
+              <button type="button" class="p3-menu-btn">
+                <span class="p3-item-num">03</span>
+                <span class="p3-item-label">AUCTION HOUSE</span>
+              </button>
+            </li>
+            <li class="p3-menu-item" role="option" aria-selected="false" data-p3-section="bazaar" data-p3-index="3" style="--p3-skew:-5.5deg; --p3-x:1.6vw;">
+              <button type="button" class="p3-menu-btn">
+                <span class="p3-item-num">04</span>
+                <span class="p3-item-label">BAZAAR</span>
+              </button>
+            </li>
+            <li class="p3-menu-item" role="option" aria-selected="false" data-p3-section="misc" data-p3-index="4" style="--p3-skew:-6deg; --p3-x:0.75vw;">
+              <button type="button" class="p3-menu-btn">
+                <span class="p3-item-num">05</span>
+                <span class="p3-item-label">MISC</span>
+              </button>
+            </li>
+            <li class="p3-menu-item" role="option" aria-selected="false" data-p3-section="progression" data-p3-index="5" style="--p3-skew:-5deg; --p3-x:1.9vw;">
+              <button type="button" class="p3-menu-btn">
+                <span class="p3-item-num">06</span>
+                <span class="p3-item-label">PROGRESSION</span>
+              </button>
+            </li>
+            <li class="p3-menu-item" role="option" aria-selected="false" data-p3-section="settings" data-p3-index="6" style="--p3-skew:-6.5deg; --p3-x:1.0vw;">
+              <button type="button" class="p3-menu-btn">
+                <span class="p3-item-num">07</span>
+                <span class="p3-item-label">AUTOMATION &amp; SETTINGS</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Bottom-Right Diagonal Description Ribbon -->
+      <footer class="p3-bottom-ribbon">
+        <div class="p3-ribbon-body">
+          <div class="p3-ribbon-title" id="p3DescTitle">DAILY QUESTS</div>
+          <div class="p3-ribbon-text" id="p3DescText">Live checklist, island filters, progress bar &amp; one-click /warp commands.</div>
+        </div>
+        <div class="p3-ribbon-hints">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+          <span><kbd>←</kbd><kbd>→</kbd> Saved Profiles</span>
+          <span><kbd>Enter</kbd> Select</span>
+          <span><kbd>1</kbd>–<kbd>7</kbd> Quick Jump</span>
+          <span><kbd>Esc</kbd> / <kbd>Ctrl+Shift+F</kbd> Hide</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Live Section Portal Stage (shown when a section is selected) -->
+    <section id="p3SectionView" class="p3-section-view" aria-hidden="true">
+      <div class="p3-section-bar">
+        <div class="p3-section-bar-left">
+          <button type="button" class="p3-back-btn" id="p3BackBtn" title="Return to Drop Menu (Esc)">
+            <span class="p3-back-arrow">←</span>
+            <span>BACK</span>
+          </button>
+          <div class="p3-section-heading">
+            <h2 id="p3SectionTitle">DAILY QUESTS</h2>
+            <span id="p3SectionSub">Live checklist, island filters, progress bar &amp; /warp copy</span>
+          </div>
+        </div>
+        <div class="p3-section-quick-nav" id="p3SectionQuickNav" aria-label="Quick Section Switcher"></div>
+      </div>
+      <div id="p3SectionHost" class="p3-section-host"></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="activityModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Daily Activity</h2>
+        <button type="button" class="icon-btn" id="closeActivityModalBtn">✕</button>
+      </div>
+      <form id="activityForm">
+        <input type="hidden" id="editActivityId" />
+        <div class="form-group">
+          <label for="actTitle">Activity Name *</label>
+          <input type="text" id="actTitle" class="input-field" placeholder="e.g., Galatea Daily Tree Gift" required />
+        </div>
+        <div class="form-group">
+          <label for="actIsland">Island / Category</label>
+          <select id="actIsland">
+            <option value="Galatea">Galatea (Foraging)</option>
+            <option value="Thorrus">Thorrus (Foraging)</option>
+            <option value="Dwarven Mines">Dwarven Mines</option>
+            <option value="Crystal Hollows">Crystal Hollows</option>
+            <option value="Garden">Garden</option>
+            <option value="Crimson Isle">Crimson Isle</option>
+            <option value="Dungeon Hub">Dungeon Hub</option>
+            <option value="The Rift">The Rift</option>
+            <option value="Hub">Hub</option>
+            <option value="Private Island">Private Island</option>
+            <option value="The End">The End</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="actFreq">Reset Frequency</label>
+            <select id="actFreq">
+              <option value="daily">Daily (00:00 UTC)</option>
+              <option value="weekly">Weekly (Mon 00:00 UTC)</option>
+              <option value="cooldown">Custom Cooldown Timer</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="actProfileScope">SkyBlock Profile</label>
+            <select id="actProfileScope">
+              <option value="all">All Profiles</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="actCooldownWrap" style="display:none;">
+          <label>Cooldown Duration (auto-unchecks when timer expires)</label>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <input type="number" id="actCdHours" class="input-field" min="0" max="168" value="2" style="width:68px;" />
+            <span style="font-size:0.72rem; color:var(--text-secondary);">hrs</span>
+            <input type="number" id="actCdMins" class="input-field" min="0" max="59" value="0" style="width:64px;" />
+            <span style="font-size:0.72rem; color:var(--text-secondary);">min</span>
+            <div style="display:flex; gap:3px; margin-left:auto;">
+              <button type="button" class="btn-xs cd-preset-btn" data-cd-h="1" data-cd-m="0">1h</button>
+              <button type="button" class="btn-xs cd-preset-btn" data-cd-h="2" data-cd-m="0">2h</button>
+              <button type="button" class="btn-xs cd-preset-btn" data-cd-h="6" data-cd-m="0">6h</button>
+              <button type="button" class="btn-xs cd-preset-btn" data-cd-h="12" data-cd-m="0">12h</button>
+              <button type="button" class="btn-xs cd-preset-btn" data-cd-h="24" data-cd-m="0">24h</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="actNotes">Notes</label>
+          <textarea id="actNotes" placeholder="Optional tips or reminders..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Chat Warp / Commands</label>
+          <div id="modalCommandsContainer"></div>
+          <button type="button" class="btn-xs" id="addCommandRowBtn">+ Add Command</button>
+        </div>
+        <div class="form-group">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--text-primary);">
+            <input type="checkbox" id="actUrgent" />
+            <span>Mark as <strong>Urgent</strong></span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelActivityModalBtn">Cancel</button>
+          <button type="submit" class="btn-gold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import JSON Modal -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Import Backup JSON</h2>
+        <button type="button" class="icon-btn" id="closeImportModalBtn">✕</button>
+      </div>
+      <div class="form-group">
+        <label for="importFileInput">Select <code>skyblock-backup-*.json</code> or <code>skyblock-dailies-*.json</code></label>
+        <input type="file" id="importFileInput" accept=".json,application/json" class="input-field" style="width:100%;" />
+      </div>
+      <div id="importPreviewBox" style="display:none; background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:8px; font-size:0.75rem; margin-bottom:10px;"></div>
+      <div id="importFullStateWrap" style="display:none; margin-bottom:10px;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.74rem; color:var(--text-primary);">
+          <input type="checkbox" id="importFullStateCheck" checked />
+          <span>Also restore streaks, watchlists, progression &amp; display settings</span>
+        </label>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap;">
+        <button type="button" id="cancelImportModalBtn">Cancel</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-aqua" id="importMergeBtn" disabled>Merge</button>
+          <button type="button" class="btn-gold" id="importReplaceBtn" disabled>Replace</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <div id="mcLoreTooltip" role="tooltip" aria-hidden="true"></div>
+
+  <nav class="sb-mob-bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" class="sb-mob-nav-btn active" data-mob-tab="dailies">
+      <span>★</span><span>Dailies</span>
+    </button>
+    <button type="button" class="sb-mob-nav-btn" data-mob-tab="ah">
+      <span>⚖</span><span>Auctions</span>
+    </button>
+    <button type="button" class="sb-mob-nav-btn" data-mob-tab="bazaar">
+      <span>📈</span><span>Bazaar</span>
+    </button>
+    <button type="button" class="sb-mob-nav-btn" data-mob-tab="progression">
+      <span>🧭</span><span>Guide</span>
+    </button>
+    <button type="button" class="sb-mob-nav-btn" data-mob-tab="dropmenu">
+      <span>✦</span><span>Menu</span>
+    </button>
+  </nav>
+
+  <script src="/js/capacitor-adapter.js?v=4.10"></script>
+  <script src="/js/core.js?v=4.10"></script>
+  <script src="/js/shards.js?v=4.10"></script>
+  <script src="/js/dailies.js?v=4.10"></script>
+  <script src="/js/profile.js?v=4.10"></script>
+  <script src="/js/market.js?v=4.10"></script>
+  <script src="/js/progression.js?v=4.10"></script>
+  <script src="/js/dropmenu.js?v=4.10"></script>
+</body>
+</html>
